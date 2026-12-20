@@ -148,19 +148,20 @@ The kind determines how values are combined when an imported medium is evaluated
 
 | Kind | Overlapping entities at a position | Several samples in a spatial cell |
 | --- | --- | --- |
-| intensive | average, weighted by the kernel weight times the mass of each entity | average, weighted by density |
-| categorical | value of the entity with the largest kernel weight | value of the sample with the highest density |
+| intensive | average, weighted by the contribution of each entity to the density | average, weighted by density |
+| categorical | value of the entity contributing most to the density | value of the sample with the highest density |
 | extensive | not supported for quantities requested by a mix | not supported for quantities requested by a mix |
 
 The kinds apply to the quantities that a material mix requests. A material mix that needs an
 extensive quantity requests the corresponding intensive quantity instead, such as an abundance
 ratio or a number density.
 
-Importing the mass or density of a medium keeps its own treatment, as today. 
-The velocity and the magnetic field are combined as today, and so are the temperature and the
-metallicity of a material mix. The other quantities requested by a material mix were all treated
-as categorical; they are now intensive, except for the dust mix index of the
-`SelectDustMixFamily`, which remains categorical.
+Importing the mass or density of a medium keeps its own treatment, as today. The velocity, the
+magnetic field, and all quantities requested by a material mix, including the temperature and the
+metallicity, are intensive, except for the dust mix index of the `SelectDustMixFamily`, which is
+categorical. The contribution of a smoothed particle to the density at a position is its mass
+times the value of the smoothing kernel, divided by h³, with h the smoothing length of the
+particle.
 
 For a snapshot without overlapping entities, such as a cell-based or Voronoi snapshot, and with a
 single property sample per cell, which is the default, the kind makes no difference.
