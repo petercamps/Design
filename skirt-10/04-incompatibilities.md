@@ -96,6 +96,14 @@ existing ski files, import files, and simulation results as follows:
   results of simulations that import a `NonLTELineGasMix`, `SpinFlipHydrogenGasMix`,
   `DiffuseIonizedGasMix`, `FragmentDustMixDecorator`, or `XRayIonicGasMixFamily` medium from
   smoothed particles.
+- Overlapping smoothed particles are weighted by their contribution to the density. The weights
+  used to lack the normalization factor 1/h³ of the smoothing kernel, so that particles with a
+  large smoothing length h counted too much. This changes the velocity, magnetic field,
+  temperature, and metallicity of media imported from particles with different smoothing lengths.
+- The dust mix index of the `SelectDustMixFamily` is taken from the overlapping particle that
+  contributes most to the density, rather than from the one with the largest kernel value.
+- With more than one property sample per cell, the samples of the magnetic field are weighted by
+  density.
 - The `indices` property of the `CustomStateProbe` is renamed to `variables`, and accepts names
   as well as indices. The indices of the custom state variables shift for the material mixes
   that store a temperature or a metallicity.
