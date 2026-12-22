@@ -243,20 +243,27 @@ become custom state variables of the mixes that store them.
   contributes most to the density, rather than from the one with the largest kernel value.
 - With more than one property sample per cell, a categorical quantity is no longer averaged, and
   the samples of the magnetic field are weighted by density.
-- The `indices` property of the `CustomStateProbe` is renamed to `variables`, and the indices of
-  the custom state variables shift for the mixes that store a temperature or a metallicity.
+- The `indices` property of the `CustomStateProbe` is renamed to `variables`. The metallicity and
+  the temperature are the first custom state variables of a mix that stores them, so that the
+  indices of its other variables increase by one (`NonLTELineGasMix`) or two
+  (`SpinFlipHydrogenGasMix` and `DiffuseIonizedGasMix`).
 - The `ImportedMediumTemperatureProbe` and the `ImportedMediumMetallicityProbe` no longer produce
   output for dust media.
 - Material mixes maintained outside the SKIRT repository must be adapted to the changed
   interfaces, listed in the Implementation chapter.
 
-The PTS ski file upgrade removes the three properties from all imported media and geometries, and
-renames the property of the `CustomStateProbe`. For each imported medium, it removes the
-`importVariableMixParams` property, renames a `materialMixFamily` element to `materialMix`, and
-adjusts the base type of the `materialMix` element. It cannot convert import files. Before
-upgrading, it logs a warning for each medium and geometry whose import file must change, listing
-the columns after the mass or density in the old and the new order (and, for dust, the lost
-metallicity multiplier and temperature cutoff), so that the user can convert or remap the file;
-a medium that used these options with an unchanged column order, such as a gas medium without
-velocity and magnetic field whose mix requests the quantities it imported, is not reported. It
-also warns about each `CustomStateProbe` that selects variables by index.
+The PTS ski file upgrade removes the three properties from all imported media and geometries. For
+each imported medium, it removes the `importVariableMixParams` property, renames a
+`materialMixFamily` element to `materialMix`, and adjusts the base type of the `materialMix`
+element. It cannot convert import files. Before upgrading, it logs a warning for each medium and
+geometry whose import file must change, listing the columns after the mass or density in the old
+and the new order (and, for dust, the lost metallicity multiplier and temperature cutoff), so that
+the user can convert or remap the file; a medium that used these options with an unchanged column
+order, such as a gas medium without velocity and magnetic field whose mix requests the quantities
+it imported, is not reported.
+
+The upgrade also renames the property of each `CustomStateProbe`, and adjusts the indices and index
+ranges in its value so that the probe selects the same variables as before. A probe uses the same
+indices for all media. If the media need a different adjustment, for example for a fragmented dust
+mix and a `NonLTELineGasMix`, the upgrade logs a warning and leaves the `indices` property in place,
+so that SKIRT rejects the ski file until the property has been replaced by hand.

@@ -105,8 +105,9 @@ existing ski files, import files, and simulation results as follows:
 - With more than one property sample per cell, the samples of the magnetic field are weighted by
   density.
 - The `indices` property of the `CustomStateProbe` is renamed to `variables`, and accepts names
-  as well as indices. The indices of the custom state variables shift for the material mixes
-  that store a temperature or a metallicity.
+  as well as indices. The metallicity and the temperature are the first custom state variables of
+  a material mix that stores them, so that the indices of its other variables increase by one
+  (`NonLTELineGasMix`) or two (`SpinFlipHydrogenGasMix` and `DiffuseIonizedGasMix`).
 
 ### Dust self-heating
 
@@ -238,7 +239,12 @@ to perform the transformations corresponding to the changes in SKIRT 10 describe
 - Remove the `importMetallicity`, `importTemperature`, and `maxTemperature` properties from all
   imported media and imported geometries, and report each medium and geometry for which
   `importMetallicity` or `importTemperature` was enabled, since its import file must be converted
-  or remapped separately. Rename the `indices` property of the `CustomStateProbe` to `variables`.
+  or remapped separately.
+
+- Rename the `indices` property of the `CustomStateProbe` to `variables`, and adjust the indices
+  and index ranges in its value to the new numbering. If the media need a different adjustment, log
+  a warning and leave the property in place, so that SKIRT rejects the ski file until the property
+  has been replaced by hand.
 
 - For each imported medium, remove the `importVariableMixParams` property, rename a
   `materialMixFamily` element to `materialMix`, and adjust the base type of the `materialMix`
