@@ -228,10 +228,9 @@ become custom state variables of the mixes that store them.
   the import file. Import files that hold a velocity or a magnetic field must be adjusted or mapped
   with `useColumns`, unless the file header names the columns, so that SKIRT 10 matches them by
   name. Import files that relied on the default temperature or metallicity of the mix must be
-  adjusted.
-  For smoothed particles, a constant column with the former default reproduces the previous
-  state only where particles cover the sampled position of a cell; elsewhere, the quantity is
-  now zero rather than the default.
+  adjusted. For smoothed particles, a constant column with the former default reproduces the
+  previous state only where particles cover the sampled position of a cell; elsewhere, the quantity
+  is now zero rather than the default.
 - The quantities requested by the `NonLTELineGasMix`, the `SpinFlipHydrogenGasMix`, the
   `DiffuseIonizedGasMix`, and the `FragmentDustMixDecorator`, and the ion abundances of the
   `XRayIonicGasMixFamily`, are averaged over overlapping entities, where they used to be taken
@@ -258,11 +257,12 @@ The PTS ski file upgrade removes the three properties from all imported media an
 each imported medium, it removes the `importVariableMixParams` property, renames a
 `materialMixFamily` element to `materialMix`, and adjusts the base type of the `materialMix`
 element. It cannot convert import files. Before upgrading, it logs a warning for each medium and
-geometry whose import file must change, listing the columns after the mass or density in the old
-and the new order (and, for dust, the lost metallicity multiplier and temperature cutoff), so that
-the user can convert or remap the file; a medium that used these options with an unchanged column
-order, such as a gas medium without velocity and magnetic field whose mix requests the quantities
-it imported, is not reported.
+geometry for which the expected columns change, listing the columns after the mass or density in the
+old and the new order (and, for dust, the lost metallicity multiplier and temperature cutoff), so
+that the user can convert or remap the file if needed. For a gas or electron medium, this is not
+needed if the file header names each expected column. A medium that used these options with an
+unchanged column order, such as a gas medium without velocity and magnetic field whose mix requests
+the quantities it imported, is not reported.
 
 The upgrade also renames the property of each `CustomStateProbe`, and adjusts the indices and index
 ranges in its value so that the probe selects the same variables as before. A probe uses the same
