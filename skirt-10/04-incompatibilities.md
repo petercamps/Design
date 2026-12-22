@@ -90,7 +90,9 @@ existing ski files, import files, and simulation results as follows:
   for this conversion.
 - For gas and electron media, the metallicity and temperature columns move behind the velocity
   and magnetic field columns, and every quantity requested by the material mix must be present
-  in the import file. Existing files can often be mapped with the `useColumns` property.
+  in the import file. If the file header names the columns, SKIRT finds them by name, so that many
+  existing files can be used unchanged (see the section on input file columns below). Other files
+  can often be mapped with the `useColumns` property.
 - Imported quantities other than a dust mix index are averaged over overlapping particles,
   where some used to be taken from the particle with the largest weight. This changes the
   results of simulations that import a `NonLTELineGasMix`, `SpinFlipHydrogenGasMix`,
@@ -157,6 +159,38 @@ The `abundancies` property of the `XRayAtomicGasMix` is renamed to `abundances`,
 matches the corresponding property of the `XRayIonicGasMix`. Ski files written by SKIRT or MakeUp list every property
 of an item, including an empty abundance list that selects the default abundances, so this invalidates all such ski
 files with an `XRayAtomicGasMix`. The upgrade is a trivial rename.
+
+### Input file columns
+
+SKIRT 10 matches the columns of a user-provided column text file by name if the file header names
+each column that SKIRT expects, and otherwise takes them in the order of the file, as before. This
+applies to all column text files except resources, unless the `useColumns` property specifies the
+columns. Upper and lower case are equivalent, as are spaces, underscores, and hyphens, and a few
+short names such as `vx` or `T` are accepted. The names expected for each file are listed in the log.
+
+Most existing files are read as before. The exceptions are:
+
+- A file that names all expected columns, but not in the expected positions, is now read by name.
+- A file that is read in the order of its columns, while the name of a column matches another
+  expected column, now causes a fatal error.
+
+A file without column information is still read in the expected order, assuming the default units,
+but this now causes a warning if at least one of the columns has a unit.
+
+### Order of the values in input files
+
+Some input must list its values in a given order. SKIRT 9 did not verify this in the following
+cases, and usually produced meaningless results without a message. SKIRT 10 reports a fatal error:
+
+- The wavelengths in a tabulated SED, wavelength distribution, or dust mix, and the grain sizes in a
+  tabulated size distribution, whether listed in a file or in the ski file, must be in increasing or
+  decreasing order. For grain sizes, SKIRT 9 supported only increasing order.
+- The grid points for each axis of a user-provided stored table must be in increasing order. This
+  concerns the `FileSSPSEDFamily`, the `FileIndexedSEDFamily`, the `FilePolarizedPointSource`, and the
+  custom tables of the `SpheroidalSilicateGrainComposition` and `SpheroidalGraphiteGrainComposition`.
+- The file with initial level populations for the `NonLTELineGasMix` must have a row for each spatial
+  cell, in the order of the cells. The cell index in the first column, which SKIRT 9 ignored, must
+  match the row.
 
 ### Binary column format
 

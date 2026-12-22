@@ -130,9 +130,9 @@ fraction.
 
 An import file for a gas or electron medium that holds the velocity or the magnetic field has its
 metallicity and temperature columns in a different position than the new order expects. If the
-file has a header with column names, the existing `useColumns` property maps the columns by name,
-or reorders them automatically, without changing the file. Otherwise the columns must be
-reordered.
+file header names each expected column, SKIRT 10 matches the columns by name, so that the file can
+be used unchanged. If the header uses other names, the existing `useColumns` property can map the
+columns without changing the file. Without column names, the columns must be reordered.
 
 ## Kinds of quantities
 
@@ -225,8 +225,10 @@ become custom state variables of the mixes that store them.
   files of dust media and imported geometries that used these options must be converted.
 - For gas and electron media, the metallicity and temperature columns move behind the velocity
   and magnetic field columns, and every quantity requested by the material mix must be present in
-  the import file. Import files that hold a velocity or a magnetic field, or that relied on the
-  default temperature or metallicity of the mix, must be adjusted, or mapped with `useColumns`.
+  the import file. Import files that hold a velocity or a magnetic field must be adjusted or mapped
+  with `useColumns`, unless the file header names the columns, so that SKIRT 10 matches them by
+  name. Import files that relied on the default temperature or metallicity of the mix must be
+  adjusted.
   For smoothed particles, a constant column with the former default reproduces the previous
   state only where particles cover the sampled position of a cell; elsewhere, the quantity is
   now zero rather than the default.
