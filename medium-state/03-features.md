@@ -115,16 +115,20 @@ with columns for the position, the smoothing length, and the mass of the metals,
 mass times the metallicity for the particles at or below 8000 K, and zero or absent for the
 others.
 
-The PTS command `convert_dust_import_file` performs this conversion for an existing import file,
-given the columns of the mass or density, the metallicity, and the temperature, and the maximum
-temperature. It multiplies the mass or density by the metallicity, sets it to zero for the
-entities above the maximum temperature (SKIRT ignores smoothed particles with zero mass, so that
-this is equivalent to removing them), and removes the two columns, leaving all other text of the
-file unchanged. It converts regular column text files only: since nobody has made dust import
-files as bundles in an HDF5 file yet, there is no need to convert those.
+The PTS command `convert_import_file` performs this conversion for an existing import file, given
+the columns of the existing file and those of the converted file. For this example:
+
+```text
+pts convert_import_file gas.txt metals.txt "x,y,z,h,mass,Z,T" "x,y,z,h,mass*Z" --maxTemperature 8000
+```
+
+It multiplies the mass or density by the metallicity, sets it to zero for the entities above the
+maximum temperature (SKIRT ignores smoothed particles with zero mass, so that this is equivalent to
+removing them), and removes the two columns.
 
 The same holds for an imported geometry, which is normalized to unit mass and has no mass
-fraction.
+fraction. An import file for which neither the metallicity nor the temperature was imported does not
+need to be converted.
 
 ### Existing import files for gas and electrons
 
@@ -133,6 +137,22 @@ metallicity and temperature columns in a different position than the new order e
 file header names each expected column, SKIRT 10 matches the columns by name, so that the file can
 be used unchanged. If the header uses other names, the existing `useColumns` property can map the
 columns without changing the file. Without column names, the columns must be reordered.
+
+The `convert_import_file` command reorders the columns, and it can add a column with a constant
+value for a quantity that used to have the default value of the material mix. For example, the
+following commands move the temperature behind the velocity, and add a constant temperature:
+
+```text
+pts convert_import_file gas.txt gas10.txt "x,y,z,h,mass,T,vx,vy,vz" "x,y,z,h,mass,vx,vy,vz,T"
+pts convert_import_file gas.txt gas10.txt "x,y,z,h,mass" "x,y,z,h,mass,T=1e4"
+```
+
+Any columns beyond the listed ones, such as other quantities requested by the material mix, are
+copied behind the others. The command also replaces the column information in the header by the
+names that SKIRT expects, with the units of the existing file, or with the default units if the file
+has no column information. In the latter case, the names of any additional columns are unknown, and
+the command omits the column information. The command converts regular column text files only: since
+SKIRT 9 does not read HDF5 files, there are no bundles to be converted.
 
 ## Kinds of quantities
 
@@ -256,13 +276,23 @@ become custom state variables of the mixes that store them.
 The PTS ski file upgrade removes the three properties from all imported media and geometries. For
 each imported medium, it removes the `importVariableMixParams` property, renames a
 `materialMixFamily` element to `materialMix`, and adjusts the base type of the `materialMix`
-element. It cannot convert import files. Before upgrading, it logs a warning for each medium and
-geometry for which the expected columns change, listing the columns after the mass or density in the
-old and the new order (and, for dust, the lost metallicity multiplier and temperature cutoff), so
-that the user can convert or remap the file if needed. For a gas or electron medium, this is not
-needed if the file header names each expected column. A medium that used these options with an
-unchanged column order, such as a gas medium without velocity and magnetic field whose mix requests
-the quantities it imported, is not reported.
+element. It cannot convert import files, because the ski file does not specify their directory.
+Instead, it logs a warning for each medium and geometry whose import file must be converted,
+followed by the corresponding `convert_import_file` commands, which the user runs in the directory
+of the import files. If the `useColumns` property was set, the upgrade cannot determine the order of
+the columns in the file, so that the user must complete the command or adjust the property.
+
+If the mass or density of a dust medium or an imported geometry used to be multiplied by a
+metallicity or limited by a maximum temperature, SKIRT 10 could read the existing import file
+without complaint, but would use the wrong mass. The upgrade therefore changes the `filename`
+property to the name of the converted file, such as `gas_metals_below_8000K.txt` for `gas.txt`, so
+that SKIRT reports a missing file until the import file has been converted.
+
+For a gas or electron medium, the upgrade leaves the `filename` property unchanged, because the
+conversion is not needed if the file header names each expected column. A medium or geometry for
+which the expected columns do not change is not reported. Examples are a dust medium that imported
+neither the metallicity nor the temperature, and a gas medium without velocity and magnetic field
+whose mix requests the quantities it imported.
 
 The upgrade also renames the property of each `CustomStateProbe`, and adjusts the indices and index
 ranges in its value so that the probe selects the same variables as before. A probe uses the same

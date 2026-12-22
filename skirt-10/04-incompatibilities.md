@@ -86,13 +86,14 @@ existing ski files, import files, and simulation results as follows:
   base type changes for all imported media.
 - The mass of a dust medium is no longer multiplied by an imported metallicity, nor discarded
   above a maximum temperature. The import files of dust media and imported geometries that used
-  these options must be converted, so that they hold the mass to be used. PTS offers a command
-  for this conversion.
+  these options must be converted, so that they hold the mass to be used. The PTS command
+  `convert_import_file` performs this conversion.
 - For gas and electron media, the metallicity and temperature columns move behind the velocity
   and magnetic field columns, and every quantity requested by the material mix must be present
   in the import file. If the file header names the columns, SKIRT finds them by name, so that many
   existing files can be used unchanged (see the section on input file columns below). Other files
-  can often be mapped with the `useColumns` property.
+  can often be mapped with the `useColumns` property, or they can be converted with the same PTS
+  command, which can also add a column with a constant value.
 - Imported quantities other than a dust mix index are averaged over overlapping particles,
   where some used to be taken from the particle with the largest weight. This changes the
   results of simulations that import a `NonLTELineGasMix`, `SpinFlipHydrogenGasMix`,
@@ -271,9 +272,11 @@ to perform the transformations corresponding to the changes in SKIRT 10 describe
   including the `lyaOptions` property of the `MediumSystem`.
 
 - Remove the `importMetallicity`, `importTemperature`, and `maxTemperature` properties from all
-  imported media and imported geometries, and report each medium and geometry for which
-  `importMetallicity` or `importTemperature` was enabled, since its import file must be converted
-  or remapped separately.
+  imported media and imported geometries. For each medium and geometry whose import file must be
+  converted, log a warning with the PTS command that performs the conversion. If the mass or density
+  used to be adjusted for the metallicity or the temperature, also change the `filename` property to
+  the name of the converted file, so that SKIRT reports a missing file until the import file has been
+  converted.
 
 - Rename the `indices` property of the `CustomStateProbe` to `variables`, and adjust the indices
   and index ranges in its value to the new numbering. If the media need a different adjustment, log
