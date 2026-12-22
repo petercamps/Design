@@ -110,7 +110,9 @@ existing ski files, import files, and simulation results as follows:
 - The `indices` property of the `CustomStateProbe` is renamed to `variables`, and accepts names
   as well as indices. The metallicity and the temperature are the first custom state variables of
   a material mix that stores them, so that the indices of its other variables increase by one
-  (`NonLTELineGasMix`) or two (`SpinFlipHydrogenGasMix` and `DiffuseIonizedGasMix`).
+  (`NonLTELineGasMix`) or two (`SpinFlipHydrogenGasMix` and `DiffuseIonizedGasMix`). In the output
+  of a probe that selects all variables, the other columns shift by the same number, and the ski
+  file upgrade logs a warning.
 
 ### Dust self-heating
 

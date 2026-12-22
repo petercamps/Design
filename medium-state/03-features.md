@@ -267,7 +267,8 @@ become custom state variables of the mixes that store them.
 - The `indices` property of the `CustomStateProbe` is renamed to `variables`. The metallicity and
   the temperature are the first custom state variables of a mix that stores them, so that the
   indices of its other variables increase by one (`NonLTELineGasMix`) or two
-  (`SpinFlipHydrogenGasMix` and `DiffuseIonizedGasMix`).
+  (`SpinFlipHydrogenGasMix` and `DiffuseIonizedGasMix`). In the output of a probe that selects all
+  variables, the other columns shift by the same number, and the ski file upgrade logs a warning.
 - The `ImportedMediumTemperatureProbe` and the `ImportedMediumMetallicityProbe` no longer produce
   output for dust media.
 - Material mixes maintained outside the SKIRT repository must be adapted to the changed
