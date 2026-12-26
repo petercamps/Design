@@ -64,6 +64,13 @@ and the absorbed secondary luminosity of all cells in each region by a common fa
 next iteration starts from that luminosity. The spectral shape of the field in each cell is kept.
 At the fixed point, all factors equal one, so the rebalance does not change the converged solution.
 
+In a model with very strong self-absorption, only a tiny fraction of the dust emission escapes, and
+that fraction governs the solution. It is therefore taken from the recorded escaping luminosity
+itself, rather than from the difference between the launched and the absorbed luminosity, which
+would drown it in noise. This requires that all dust emission is either absorbed by dust or escapes.
+It is not possible if the simulation has a gas medium, which may absorb radiation as well, or if
+Doppler shifts change the luminosity of the photon packets. The difference is used in those cases.
+
 The regions are formed from two per-cell quantities: the ratio of the absorbed secondary to the
 absorbed primary luminosity, which measures how deeply a cell sits in the self-absorbing core, and
 the total absorbed luminosity per unit dust mass, which measures the heating. Both axes are divided
@@ -105,13 +112,16 @@ in each iteration *n*:
   iteration *n* that is absorbed by dust;
 - the emitted dust luminosity *Le(n) = Lp + Ls'(n−1)*, where *Ls'(n−1)* is the absorbed secondary
   luminosity of the previous iteration after the rebalance;
-- the **luminosity deficit** *δ(n) = (Ls(n) − Le(n) + Lp) / Lp*, the difference between the
-  absorbed and the emitted secondary luminosity, relative to the absorbed primary luminosity. Since
-  the escaping dust luminosity equals *Le(n) − Ls(n) = (1 − δ(n)) Lp*, this is the relative amount
-  by which the escaping dust luminosity falls short of the absorbed primary luminosity, which it must
-  equal once the solution has converged. The deficit can be negative because of noise or overshoot;
-- the **self-absorbed fraction** *p(n) = Ls(n) / Le(n)*, the fraction of the dust emission that is
-  reabsorbed by dust;
+- the escaping dust luminosity *Lesc(n)*, the part of the emitted dust luminosity that is not
+  absorbed. If the rebalance records it (see above), it is *Le(n)* times the recorded fraction of the
+  dust emission that leaves the spatial domain. Otherwise, it is the difference *Le(n) − Ls(n)*. That
+  is the case in the first iteration, if the rebalance is disabled, or if there are gas media or
+  Doppler shifts;
+- the **luminosity deficit** *δ(n) = (Lp − Lesc(n)) / Lp*, the relative amount by which the escaping
+  dust luminosity falls short of the absorbed primary luminosity, which it must equal once the
+  solution has converged. The deficit can be negative because of noise or overshoot;
+- the **self-absorbed fraction** *p(n) = 1 − Lesc(n) / Le(n)*, the fraction of the dust emission that
+  is reabsorbed by dust;
 - the **secondary change** *c(n) = |Ls(n) − Ls(n−k)| / (k Ls(n))* with *k = min(w, n − 2)*, the mean
   relative change of the absorbed secondary luminosity per iteration over the last *w* iterations,
   excluding the first iteration of the loop. This is the quantity monitored by the current
@@ -141,9 +151,10 @@ the Monte Carlo noise in both quantities. With the default *w* = 3, a model that
 meet the first condition therefore needs at least four iterations, where the removed
 `maxFractionOfPrevious` criterion often stopped after two.
 
-Without the rebalance, the two conditions of the second criterion would be redundant. The emitted
-dust luminosity of an iteration is then the absorbed primary luminosity plus the absorbed secondary
-luminosity of the previous iteration, so that the deficit reduces to
+Without the rebalance, the two conditions of the second criterion would be redundant. The escaping
+dust luminosity is then the difference *Le(n) − Ls(n)*, and the emitted dust luminosity of an
+iteration is the absorbed primary luminosity plus the absorbed secondary luminosity of the previous
+iteration, so that the deficit reduces to
 *δ(n) = (Ls(n) − Ls(n−1)) / Lp*, and its mean over the last *w* iterations to
 *(Ls(n) − Ls(n−w)) / (w Lp)*, since the differences between consecutive iterations cancel in pairs.
 From iteration *w* + 2 on, when the secondary change no longer needs to skip the first iteration,
@@ -298,6 +309,12 @@ after the iterations stores the radiation field only if the `storeEmissionRadiat
 the secondary emission options is enabled. If the fraction exceeds 1%, the message is issued as
 a warning that advises extending the grid. In an iteration loop, the warning is not repeated in
 subsequent iterations.
+
+If all dust emission must be either absorbed by dust or escape, a rebalanced iteration also verifies
+that the absorbed and escaping luminosities add up to the launched luminosity. If the sum differs by
+more than 0.5%, which is much more than the Monte Carlo noise, it issues a warning that the dust
+emission results may be unreliable. The warning is not repeated in the next iteration if the
+difference persists.
 
 ## Probing
 

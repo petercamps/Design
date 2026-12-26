@@ -295,11 +295,11 @@ loop and in the merged loop:
     this iteration. In any case, declares the rebalance series in the iteration history. */
 void beginRebalance();
 
-/** Unless nothing is rebalanced in this iteration, reduces the tallies over threads and processes,
-    solves the rebalance system, and rescales the stable secondary radiation field and the stable
-    absorbed secondary luminosity of each cell by the factor of its region. The rebalancer records
-    the rebalance series in the iteration history and logs a summary. Must be called after
-    communicateRadiationField(false). */
+/** Unless nothing is rebalanced in this iteration, solves the rebalance system based on the tallies
+    summed by communicateRadiationField(false), and rescales the stable secondary radiation field
+    and the stable absorbed secondary luminosity of each cell by the factor of its region. The
+    rebalancer records the rebalance series in the iteration history and logs a summary. Must be
+    called after communicateRadiationField(false). */
 void endRebalance();
 ```
 
@@ -382,24 +382,35 @@ tallies and the number of regions *K* for which they are sized:
   path, so that the cost of the lookup is negligible compared to the segment loop. A thread that
   uses the member for the first time after `beginRebalance()` receives a new, empty copy, which the
   function sizes and zeroes when it does not match the current *K*.
-- `endRebalance()` sums the copies returned by `all()` serially, and then sums the result over
-  processes with `ProcessManager::sumToAll()`.
+- `communicateRadiationField(false)` calls the rebalancer's `communicate()` function, which sums the
+  copies returned by `all()` serially, and then sums the result over processes with
+  `ProcessManager::sumToAll()`. The sums are thus available to the convergence test, which precedes
+  `endRebalance()`.
 
-Both `beginRebalance()` and `endRebalance()` run between segments, when no worker thread accesses
-the tallies, so that accessing the copies of other threads through `all()` needs no further
-synchronization. The copies remain valid between iterations, because `ParallelFactory` reuses its
-`Parallel` instances, and thus their worker threads, for the duration of the simulation. The memory
-cost per thread is about 8 *K*² bytes.
+Both `beginRebalance()` and `communicateRadiationField()` run between segments, when no worker
+thread accesses the tallies, so that accessing the copies of other threads through `all()` needs no
+further synchronization. The copies remain valid between iterations, because `ParallelFactory`
+reuses its `Parallel` instances, and thus their worker threads, for the duration of the simulation.
+The memory cost per thread is about 8 *K*² bytes.
 
 ### Rebalance system
 
 With the summed tallies, `endRebalance()` calculates for each region *r*:
 
-- the transfer fractions `T[r][s] = absorbed[r][s] / launched[s]`, with column *s* set to zero if
-  `launched[s]` is zero;
+- the transfer fractions `T[r][s] = absorbed[r][s] / N[s]`, with column *s* set to zero if the
+  normalization `N[s]` is zero;
 - the absorbed primary luminosity `A[r]`, the sum of `_labs1` over the cells of the region;
 - the absorbed secondary luminosity `C[r]`, the sum of `_labs2` over the cells of the region, which
   `communicateRadiationField(false)` has just set to the result of the current iteration.
+
+The normalization is `N[s] = Σr absorbed[r][s] + escaped[s]` if the launched luminosity is conserved,
+i.e. if the simulation has no gas media and no Doppler shifts, and `launched[s]` otherwise. The
+medium system determines which of the two applies, and passes it to the constructor of the
+rebalancer. On average, both are equal, but the biasing techniques that adjust the weights of the
+photon packets add noise to their ratio. With very strong self-absorption, the solution is governed
+by the tiny fraction `1 − Σr T[r][s]` that is not absorbed. With the first normalization, this
+fraction equals `escaped[s] / N[s]`, so that it has the relative noise of the escaped luminosity
+itself. With the second, it is a small difference between two large numbers.
 
 At the fixed point, the emission `x[r]` of each region equals its absorbed primary luminosity plus
 the luminosity it absorbs from the emission of all regions:
@@ -418,10 +429,10 @@ f[r] = (x[r] − A[r]) / C[r]
 
 ### Safeguards
 
-- **Global factor.** The tallied self-absorbed fraction is `p = Σ absorbed / Σ launched`. If `p`
-  is smaller than one, the total emission consistent with it is `X = ΣA / (1 − p)`, and the global
-  factor is `(X − ΣA) / ΣC`. This is the factor of a rebalance with a single region. If `p` is not
-  smaller than one, or `ΣC` is zero, the global factor is one.
+- **Global factor.** The tallied self-absorbed fraction is `p = Σ absorbed / Σ N`. If `p` is smaller
+  than one, the total emission consistent with it is `X = ΣA / (1 − p)`, and the global factor is
+  `(X − ΣA) / ΣC`. This is the factor of a rebalance with a single region. If `p` is not smaller
+  than one, or `ΣC` is zero, the global factor is one.
 - **Region fallback.** A region receives the global factor instead of its own if `launched[r]` or
   `C[r]` is zero, or if `x[r] < A[r]`.
 - **Solve fallback.** If a pivot is smaller than 1e-12 times the largest element of its row, or if
@@ -452,6 +463,15 @@ terminated below the weight threshold. The rebalancer reports the smallest and l
 absorption and dust as the only absorbing medium, this ratio was between 0.9998 and 1.0001 for all
 regions of ID39321. A ratio well above one indicates an inconsistency between the attenuation of the
 packets and the absorption tally, which is how the bias of the current calculation was found.
+
+If the transfer fractions are normalized to the sum of the absorbed and escaped luminosities, they
+do not reveal luminosity that is lost or added by mistake. In that case, `communicate()` therefore
+issues a warning if the closure over all regions together, `(Σ absorbed + Σ escaped) / Σ launched`,
+differs from one by more than 0.5%, unless it did so in the previous iteration as well. In the tests,
+the noise on this ratio remained below 0.02% for regular numbers of photon packets, and below 0.2%
+for only 1000 packets in a model with extreme optical depth. The closure of a single region is not
+suitable for a warning, because it can be off by many percent for a region that launches only a
+small fraction of the luminosity.
 
 ## Iteration loops
 
@@ -539,8 +559,12 @@ bool MonteCarloSimulation::isDustEmissionConverged(double Lemitted)
     primary.set(Lp);
     secondary.set(Ls);
     emitted.set(Lemitted);
-    if (dustOnly && Lp > 0.) deficit.set((Ls - Lemitted + Lp) / Lp);
-    if (Lemitted > 0.) fraction.set(Ls / Lemitted);
+
+    // the escaping fraction is taken from the rebalance tallies if possible
+    double escaping = mediumSystem()->escapingDustEmissionFraction();
+    if (escaping < 0.) escaping = Lemitted > 0. ? 1. - Ls / Lemitted : 0.;
+    if (dustOnly && Lp > 0.) deficit.set(1. - escaping * Lemitted / Lp);
+    if (Lemitted > 0.) fraction.set(1. - escaping);
 
     // the secondary change excludes the first iteration of the loop, whose dust emission lacks self-heating
     int n = _history->iteration();
@@ -560,13 +584,15 @@ bool MonteCarloSimulation::isDustEmissionConverged(double Lemitted)
 }
 ```
 
-The deficit is evaluated only if dust emission is the only secondary emission, which is the
-condition under which it is meaningful, whether or not the rebalance is enabled. All quantities are
-recorded before the tests, so that the history has a value for each of them in every iteration in
-which it is defined. The secondary change is available from iteration max(*w* + 1, 3); by then, the
-deficit series has a value in each of the last *w* iterations, since it is set in every iteration
-from the first. The logging, omitted here, is formed from the same series, as shown in the Features
-chapter.
+The function `escapingDustEmissionFraction()` returns `Σ escaped / Σ N` as summed by the
+rebalancer's `communicate()` function, or a negative value if the iteration is not rebalanced or the
+launched luminosity is not conserved. The deficit is evaluated only if dust emission is the only
+secondary emission, which is the condition under which it is meaningful, whether or not the
+rebalance is enabled. All quantities are recorded before the tests, so that the history has a value
+for each of them in every iteration in which it is defined. The secondary change is available from
+iteration max(*w* + 1, 3); by then, the deficit series has a value in each of the last *w*
+iterations, since it is set in every iteration from the first. The logging, omitted here, is formed
+from the same series, as shown in the Features chapter.
 
 ## History series
 
@@ -654,7 +680,8 @@ emission and no gas emission, decides whether the rebalancer is created and the 
 absorbed luminosity arrays are added; `clearRadiationField()`, `communicateRadiationField()`,
 `totalDustAbsorbedLuminosity()`, and `dustLuminosity()` change as described; `clearRadiationField(true)`
 no longer clears the stable secondary table; and the functions `dustAbsorbedFractionOutsideGrid()`,
-`hasRebalancer()`, `beginRebalance()`, and `endRebalance()` are added.
+`hasRebalancer()`, `beginRebalance()`, `endRebalance()`, and `escapingDustEmissionFraction()` are
+added.
 
 **MonteCarloSimulation.** `storeRadiationField()` is removed. The iteration loops and the
 convergence test change as described, and each emission segment reports the fraction of the dust
