@@ -514,7 +514,7 @@ refers to the removed options.
 | Material mix or family | Change |
 | --- | --- |
 | `ElectronMix`, `LyaNeutralHydrogenGasMix`, `SpinFlipAbsorptionMix` | request the temperature as a parameter; store it as a custom variable named `T` |
-| `SpinFlipHydrogenGasMix`, `DiffuseIonizedGasMix` | request the metallicity and the temperature as parameters; store them as custom variables with the standard names |
+| `SpinFlipHydrogenGasMix`, `DiffuseIonizedGasMix` | request the metallicity and the temperature as parameters (the latter mix requests the temperature only if it does not use the tabulated temperature); store both as custom variables with the standard names |
 | `NonLTELineGasMix` | requests the temperature as a parameter; stores the effective temperature as the custom variable named `T`, next to its kinetic temperature |
 | `DiffuseIonizedGasMix` | names the variables listed in the Dynamic grid refinement design note, and its extinction opacity table `kappa_ext`; declares its opacity tables as array variables and reads them through views, so that its opacity functions no longer cast away the constness of the state; the output of the `CustomStateProbe` now numbers the re-emission fractions within the re-emission range |
 | `DiffuseIonizedGasMix`, `NonLTELineGasMix` | replace their accessor macros by handles; the `NonLTELineGasMix` declares its level populations and line mean intensities as array variables, with the same descriptions as before for the elements |

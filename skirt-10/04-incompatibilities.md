@@ -163,6 +163,33 @@ matches the corresponding property of the `XRayIonicGasMix`. Ski files written b
 of an item, including an empty abundance list that selects the default abundances, so this invalidates all such ski
 files with an `XRayAtomicGasMix`. The upgrade is a trivial rename.
 
+### Options of the diffuse ionized gas mix
+
+Several properties of the `DiffuseIonizedGasMix` are replaced or removed, which invalidates all ski files with this
+material mix:
+
+- The `maxChangeInIonization` property, a relative tolerance for both the temperature and the logarithm of the
+  ionization parameter U, is replaced by `maxChangeInTemperature`, which is still a relative tolerance, and
+  `maxChangeInLogU`, a tolerance in dex. A given change in dex corresponds to the same relative change of U for every
+  value of U, while the old tolerance was stricter for a value of log U closer to zero.
+- The `reemissionFraction` property is replaced by the Boolean property `includeDiffuseReemission`, because values
+  other than 0 and 1 have no physical meaning.
+- The `transitionBlendWidth` property is removed. Its default value of 0.3 is now fixed, because it belongs to the
+  tables that are being blended.
+- The `lineLuminosityFloor` property, which suppressed faint lines, is removed.
+- The `useCloudyOpacity` property has an effect only if `useCloudyTemperature` is enabled, because the tabulated
+  opacity corresponds to the tabulated temperature.
+
+In addition, the results or the input files change as follows:
+
+- The convergence criterion for the total ionized hydrogen, `maxChangeInGlobalIonizedH`, applies to the mean change
+  over three iterations rather than to the change in a single iteration, so that it is less sensitive to noise. As a
+  result, the number of iterations can change, and a simulation can converge after three iterations at the earliest.
+- With `includeExtendedLines` turned off, the 26 built-in lines are calculated in the same way as with this option
+  turned on. This changes their luminosities, typically by less than 10%, and the helium lines are no longer zero.
+- The temperature is imported only if `useCloudyTemperature` is turned off. Otherwise, the imported temperature had
+  no effect on the results, because it was replaced by the tabulated temperature in the first iteration.
+
 ### Input file columns
 
 SKIRT 10 matches the columns of a user-provided column text file by name if the file header names
@@ -298,3 +325,9 @@ to perform the transformations corresponding to the changes in SKIRT 10 describe
   by hand.
 
 - Rename the `abundancies` property of the `XRayAtomicGasMix` to `abundances`.
+
+- Replace or remove the properties of the `DiffuseIonizedGasMix` as listed above. The tolerance
+  `maxChangeInLogU` is three times the value of `maxChangeInIonization`, which is equivalent for
+  log U = −3, and which converts the old default values to the new ones. If a value is no longer
+  supported, such as a reemission fraction between 0 and 1, log a warning that the results will
+  change.

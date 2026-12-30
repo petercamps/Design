@@ -80,7 +80,7 @@ its column order, provided that it already holds all the listed quantities.
 | `SpinFlipAbsorptionMix` | temperature |
 | `SpinFlipHydrogenGasMix` | metallicity, temperature, neutral hydrogen mass surface density |
 | `NonLTELineGasMix` | temperature, number density of each collisional partner, turbulence velocity |
-| `DiffuseIonizedGasMix` | metallicity, temperature and, in per-cell abundance mode, the nine abundance ratios |
+| `DiffuseIonizedGasMix` | metallicity, temperature (only if the tabulated temperature is not used) and, in per-cell abundance mode, the nine abundance ratios |
 | `FragmentDustMixDecorator` | weight for each fragment |
 | `SelectDustMixFamily` | dust mix index |
 | `XRayIonicGasMixFamily` | temperature, abundance of each ion |
